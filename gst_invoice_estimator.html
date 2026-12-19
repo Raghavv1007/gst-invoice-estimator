@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GST &amp; Invoice Estimator</title>
+  <!-- Load Inter Font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Clean print styling so window.print() exports a crisp PDF invoice */
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .print-full-width {
+        grid-column: span 12 / span 12 !important;
+      }
+      input, select {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen font-sans">
+
+  <!-- Main App Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Header Section -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 mb-6 border-b border-slate-200">
+      <div class="flex items-center gap-3">
+        <!-- Simple Inline SVG Brand Icon -->
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">GST &amp; Invoice Estimator</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Clean, responsive tax estimator for Indian small businesses</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons (Hidden when printing) -->
+      <div class="no-print flex items-center gap-2 sm:gap-3">
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 active:scale-[0.98] transition cursor-pointer"
+        >
+          Reset
+        </button>
+        <button
+          id="printBtn"
+          type="button"
+          class="px-4 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 active:scale-[0.98] transition shadow-sm flex items-center gap-2 cursor-pointer"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Print / Save PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Responsive Grid: Left (Form & Items) | Right (Sticky Summary Card) -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column (8 cols on desktop) -->
+      <div class="lg:col-span-8 print-full-width space-y-6">
+
+        <!-- Business & Client Details Card -->
+        <section class="print-card print-break-inside-avoid bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-4">Business &amp; Client Details</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Seller Name -->
+            <div>
+              <label for="sellerName" class="block text-xs font-medium text-slate-600 mb-1">Seller / Business Name</label>
+              <input
+                id="sellerName"
+                type="text"
+                placeholder="e.g., Garg Tech &amp; Traders"
+                class="w-full px-3 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              />
+            </div>
+
+            <!-- GSTIN (Optional) -->
+            <div>
+              <label for="sellerGstin" class="block text-xs font-medium text-slate-600 mb-1">GSTIN <span class="text-slate-400">(Optional)</span></label>
+              <input
+                id="sellerGstin"
+                type="text"
+                maxlength="15"
+                placeholder="e.g., 09ABCDE1234F1Z5"
+                class="w-full px-3 py-2 text-sm uppercase text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              />
+            </div>
+
+            <!-- Client Name -->
+            <div>
+              <label for="clientName" class="block text-xs font-medium text-slate-600 mb-1">Client / Customer Name</label>
+              <input
+                id="clientName"
+                type="text"
+                placeholder="e.g., Sharma Enterprises"
+                class="w-full px-3 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              />
+            </div>
+
+            <!-- Invoice Number & Date (Nested 2-col row) -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="invoiceNumber" class="block text-xs font-medium text-slate-600 mb-1">Invoice #</label>
+                <input
+                  id="invoiceNumber"
+                  type="text"
+                  placeholder="INV-2026-001"
+                  class="w-full px-3 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label for="invoiceDate" class="block text-xs font-medium text-slate-600 mb-1">Invoice Date</label>
+                <input
+                  id="invoiceDate"
+                  type="date"
+                  class="w-full px-3 py-2 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Dynamic Line Items Card -->
+        <section class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Line Items</h2>
+              <p class="text-xs text-slate-400">Add products or services and select the applicable GST slab.</p>
+            </div>
+            <button
+              id="addItemBtn"
+              type="button"
+              class="no-print inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition active:scale-[0.98] cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Item
+            </button>
+          </div>
+
+          <!-- Desktop Column Headers -->
+          <div class="hidden md:grid md:grid-cols-12 gap-3 pb-2 mb-2 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            <div class="col-span-4">Item Description</div>
+            <div class="col-span-2 text-right">Qty</div>
+            <div class="col-span-2 text-right">Unit Price (₹)</div>
+            <div class="col-span-2">GST Rate</div>
+            <div class="col-span-2 text-right">Line Total</div>
+          </div>
+
+          <!-- Dynamic Items Container -->
+          <div id="itemsContainer" class="space-y-3">
+            <!-- JavaScript injects line item rows here -->
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Tax Toggle & Live Summary Card (4 cols on desktop) -->
+      <aside class="lg:col-span-4 print-full-width print-break-inside-avoid lg:sticky lg:top-6 space-y-4">
+
+        <!-- Tax Type Toggle Card -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">Tax Type</h2>
+          <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl gap-1" role="group" aria-label="Tax Type Toggle">
+            <button
+              id="btnIntraState"
+              type="button"
+              class="py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition cursor-pointer bg-slate-900 text-white shadow-sm"
+            >
+              Intra-State<br><span class="text-[11px] font-normal opacity-85">CGST + SGST</span>
+            </button>
+            <button
+              id="btnInterState"
+              type="button"
+              class="py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900"
+            >
+              Inter-State<br><span class="text-[11px] font-normal opacity-85">IGST</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Invoice Summary Card -->
+        <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Invoice Summary</h2>
+            <span id="taxBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+              CGST + SGST
+            </span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <!-- Subtotal -->
+            <div class="flex justify-between items-center text-slate-600">
+              <span>Taxable Subtotal</span>
+              <span id="summarySubtotal" class="font-medium text-slate-900 tabular-nums">₹0.00</span>
+            </div>
+
+            <!-- Intra-State Breakdown (CGST + SGST) -->
+            <div id="intraStateBreakdown" class="space-y-2.5 pt-2 border-t border-dashed border-slate-200">
+              <div class="flex justify-between items-center text-slate-600">
+                <span>CGST (50% of GST)</span>
+                <span id="summaryCgst" class="font-medium text-slate-900 tabular-nums">₹0.00</span>
+              </div>
+              <div class="flex justify-between items-center text-slate-600">
+                <span>SGST (50% of GST)</span>
+                <span id="summarySgst" class="font-medium text-slate-900 tabular-nums">₹0.00</span>
+              </div>
+            </div>
+
+            <!-- Inter-State Breakdown (IGST) -->
+            <div id="interStateBreakdown" class="hidden space-y-2.5 pt-2 border-t border-dashed border-slate-200">
+              <div class="flex justify-between items-center text-slate-600">
+                <span>IGST (100% of GST)</span>
+                <span id="summaryIgst" class="font-medium text-slate-900 tabular-nums">₹0.00</span>
+              </div>
+            </div>
+
+            <!-- Total GST -->
+            <div class="flex justify-between items-center text-slate-600 pt-2 border-t border-dashed border-slate-200">
+              <span>Total Tax (GST)</span>
+              <span id="summaryTotalTax" class="font-medium text-slate-900 tabular-nums">₹0.00</span>
+            </div>
+
+            <!-- Grand Total -->
+            <div class="flex justify-between items-center pt-4 mt-2 border-t-2 border-slate-900">
+              <span class="text-base font-bold text-slate-900">Grand Total</span>
+              <span id="summaryGrandTotal" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">₹0.00</span>
+            </div>
+          </div>
+
+          <!-- Helpful Note -->
+          <p class="mt-5 pt-4 border-t border-slate-100 text-[11px] leading-relaxed text-slate-400">
+            All amounts are formatted in Indian Rupees (INR). Verify HSN/SAC codes and applicable GST slabs before filing returns.
+          </p>
+        </div>
+
+      </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer class="no-print mt-10 pt-4 border-t border-slate-200 text-center text-xs text-slate-400">
+      Built with HTML5, Tailwind CSS &amp; Vanilla JavaScript • Portfolio Project
+    </footer>
+  </div>
+
+  <!-- Custom Non-Blocking Toast / Confirmation Notice (No alert/confirm used) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg">
+    Invoice reset to defaults.
+  </div>
+
+  <script>
+    /**
+     * GST & Invoice Estimator — Vanilla JavaScript Logic
+     * -------------------------------------------------
+     * Designed to be easy to read, learn from, and explain in interviews:
+     *  1. State holds the taxType ('intra' or 'inter') and the array of line items.
+     *  2. formatINR() converts numbers into Indian Rupee format (e.g., ₹1,25,000.00).
+     *  3. renderItems() builds the responsive item rows inside #itemsContainer.
+     *  4. calculateTotals() updates Subtotal, CGST/SGST or IGST, and Grand Total live.
+     */
+
+    // --- 1. Application State ---
+    let taxType = 'intra'; // 'intra' = CGST + SGST | 'inter' = IGST
+    let nextId = 1;
+
+    // Default sample items so the invoice looks realistic right on load
+    const getInitialItems = () => [
+      { id: nextId++, name: 'Responsive Website Design & Development', qty: 1, price: 15000, gstRate: 18 },
+      { id: nextId++, name: 'Monthly Accounting & GST Return Support', qty: 2, price: 2500, gstRate: 18 }
+    ];
+
+    let items = getInitialItems();
+
+    // --- 2. DOM Element References ---
+    const sellerNameInput = document.getElementById('sellerName');
+    const sellerGstinInput = document.getElementById('sellerGstin');
+    const clientNameInput = document.getElementById('clientName');
+    const invoiceNumberInput = document.getElementById('invoiceNumber');
+    const invoiceDateInput = document.getElementById('invoiceDate');
+
+    const itemsContainer = document.getElementById('itemsContainer');
+    const addItemBtn = document.getElementById('addItemBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const printBtn = document.getElementById('printBtn');
+
+    const btnIntraState = document.getElementById('btnIntraState');
+    const btnInterState = document.getElementById('btnInterState');
+    const taxBadge = document.getElementById('taxBadge');
+    const intraStateBreakdown = document.getElementById('intraStateBreakdown');
+    const interStateBreakdown = document.getElementById('interStateBreakdown');
+
+    const summarySubtotal = document.getElementById('summarySubtotal');
+    const summaryCgst = document.getElementById('summaryCgst');
+    const summarySgst = document.getElementById('summarySgst');
+    const summaryIgst = document.getElementById('summaryIgst');
+    const summaryTotalTax = document.getElementById('summaryTotalTax');
+    const summaryGrandTotal = document.getElementById('summaryGrandTotal');
+    const toast = document.getElementById('toast');
+
+    // --- 3. Helper Functions ---
+
+    /**
+     * Formats a number as Indian Rupees using the 'en-IN' locale.
+     * Example: 125000 -> "₹1,25,000.00"
+     */
+    function formatINR(amount) {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(amount || 0);
+    }
+
+    /**
+     * Returns today's date in YYYY-MM-DD format for <input type="date">.
+     */
+    function getTodayISO() {
+      const today = new Date();
+      return today.toISOString().split('T')[0];
+    }
+
+    /**
+     * Displays a brief toast notification in the corner.
+     */
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    // --- 4. Core Calculation & Rendering ---
+
+    /**
+     * Calculates subtotal, GST breakdown (CGST/SGST or IGST), and grand total,
+     * then updates the summary card and each line item's displayed total.
+     */
+    function calculateTotals() {
+      let subtotal = 0;
+      let totalTax = 0;
+
+      items.forEach(item => {
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const price = Math.max(0, Number(item.price) || 0);
+        const rate = Number(item.gstRate) || 0;
+
+        const baseAmount = qty * price;
+        const taxAmount = (baseAmount * rate) / 100;
+        const lineTotal = baseAmount + taxAmount;
+
+        subtotal += baseAmount;
+        totalTax += taxAmount;
+
+        // Update only this row's line total span to avoid losing input focus while typing
+        const totalEl = document.getElementById(`line-total-${item.id}`);
+        if (totalEl) {
+          totalEl.textContent = formatINR(lineTotal);
+        }
+      });
+
+      const grandTotal = subtotal + totalTax;
+
+      // Update Summary Card numbers
+      summarySubtotal.textContent = formatINR(subtotal);
+      summaryTotalTax.textContent = formatINR(totalTax);
+      summaryGrandTotal.textContent = formatINR(grandTotal);
+
+      if (taxType === 'intra') {
+        const halfTax = totalTax / 2;
+        summaryCgst.textContent = formatINR(halfTax);
+        summarySgst.textContent = formatINR(halfTax);
+      } else {
+        summaryIgst.textContent = formatINR(totalTax);
+      }
+    }
+
+    /**
+     * Updates the visual toggle state between Intra-State and Inter-State GST.
+     */
+    function updateTaxTypeUI() {
+      const activeClasses = ['bg-slate-900', 'text-white', 'shadow-sm'];
+      const inactiveClasses = ['text-slate-600', 'hover:text-slate-900'];
+
+      if (taxType === 'intra') {
+        btnIntraState.classList.add(...activeClasses);
+        btnIntraState.classList.remove(...inactiveClasses);
+        btnInterState.classList.remove(...activeClasses);
+        btnInterState.classList.add(...inactiveClasses);
+
+        intraStateBreakdown.classList.remove('hidden');
+        interStateBreakdown.classList.add('hidden');
+        taxBadge.textContent = 'CGST + SGST';
+      } else {
+        btnInterState.classList.add(...activeClasses);
+        btnInterState.classList.remove(...inactiveClasses);
+        btnIntraState.classList.remove(...activeClasses);
+        btnIntraState.classList.add(...inactiveClasses);
+
+        interStateBreakdown.classList.remove('hidden');
+        intraStateBreakdown.classList.add('hidden');
+        taxBadge.textContent = 'IGST';
+      }
+
+      calculateTotals();
+    }
+
+    /**
+     * Renders all line item rows into the DOM.
+     * Uses responsive Tailwind grid classes so it renders as cards on mobile
+     * and clean aligned table rows on medium/desktop screens.
+     */
+    function renderItems() {
+      itemsContainer.innerHTML = '';
+
+      if (items.length === 0) {
+        itemsContainer.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-300 text-sm text-slate-500">
+            No items added yet. Click <strong>"Add Item"</strong> to create a line item.
+          </div>
+        `;
+        calculateTotals();
+        return;
+      }
+
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'print-break-inside-avoid grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3.5 md:p-2 rounded-xl bg-slate-50 md:bg-transparent border border-slate-200 md:border-0 md:border-b md:border-slate-100 md:rounded-none';
+
+        row.innerHTML = `
+          <!-- Item Description -->
+          <div class="md:col-span-4">
+            <label class="md:hidden block text-[11px] font-medium text-slate-500 mb-1">Item Description</label>
+            <input
+              type="text"
+              data-id="${item.id}"
+              data-field="name"
+              value="${item.name.replace(/"/g, '&quot;')}"
+              placeholder="Product or service name"
+              class="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+            />
+          </div>
+
+          <!-- Quantity -->
+          <div class="grid grid-cols-2 gap-3 md:contents">
+            <div class="md:col-span-2">
+              <label class="md:hidden block text-[11px] font-medium text-slate-500 mb-1">Qty</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                data-id="${item.id}"
+                data-field="qty"
+                value="${item.qty}"
+                class="w-full px-3 py-2 text-sm md:text-right text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent tabular-nums"
+              />
+            </div>
+
+            <!-- Unit Price -->
+            <div class="md:col-span-2">
+              <label class="md:hidden block text-[11px] font-medium text-slate-500 mb-1">Unit Price (₹)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                data-id="${item.id}"
+                data-field="price"
+                value="${item.price}"
+                class="w-full px-3 py-2 text-sm md:text-right text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent tabular-nums"
+              />
+            </div>
+          </div>
+
+          <!-- GST Rate Selector -->
+          <div class="md:col-span-2">
+            <label class="md:hidden block text-[11px] font-medium text-slate-500 mb-1">GST Rate</label>
+            <select
+              data-id="${item.id}"
+              data-field="gstRate"
+              class="w-full px-2.5 py-2 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer"
+            >
+              ${[0, 5, 12, 18, 28].map(rate => `
+                <option value="${rate}" ${Number(item.gstRate) === rate ? 'selected' : ''}>${rate}% GST</option>
+              `).join('')}
+            </select>
+          </div>
+
+          <!-- Line Total & Delete Button -->
+          <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2 pt-2 md:pt-0 border-t border-slate-200 md:border-0">
+            <span class="md:hidden text-xs font-medium text-slate-500">Line Total (incl. GST)</span>
+            <div class="flex items-center gap-2">
+              <span id="line-total-${item.id}" class="text-sm font-semibold text-slate-900 tabular-nums">₹0.00</span>
+              <button
+                type="button"
+                data-delete-id="${item.id}"
+                title="Remove item"
+                aria-label="Remove item"
+                class="no-print p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+
+        itemsContainer.appendChild(row);
+      });
+
+      calculateTotals();
+    }
+
+    /**
+     * Populates default sample details into the header inputs.
+     */
+    function setDefaultBusinessDetails() {
+      sellerNameInput.value = 'Garg Digital & Tax Services';
+      sellerGstinInput.value = '09ABCDE1234F1Z5';
+      clientNameInput.value = 'Apex Retail Solutions';
+      invoiceNumberInput.value = 'INV-2026-001';
+      invoiceDateInput.value = getTodayISO();
+    }
+
+    // --- 5. Event Listeners ---
+
+    // Event delegation for typing/changing any line item input
+    itemsContainer.addEventListener('input', (event) => {
+      const target = event.target;
+      const id = Number(target.dataset.id);
+      const field = target.dataset.field;
+      if (!id || !field) return;
+
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      item[field] = target.value;
+      calculateTotals();
+    });
+
+    // Event delegation for deleting a line item
+    itemsContainer.addEventListener('click', (event) => {
+      const deleteBtn = event.target.closest('button[data-delete-id]');
+      if (!deleteBtn) return;
+
+      const id = Number(deleteBtn.dataset.deleteId);
+      items = items.filter(i => i.id !== id);
+      renderItems();
+    });
+
+    // Add a new blank line item row
+    addItemBtn.addEventListener('click', () => {
+      items.push({ id: nextId++, name: '', qty: 1, price: 0, gstRate: 18 });
+      renderItems();
+    });
+
+    // Toggle Intra-State (CGST + SGST)
+    btnIntraState.addEventListener('click', () => {
+      taxType = 'intra';
+      updateTaxTypeUI();
+    });
+
+    // Toggle Inter-State (IGST)
+    btnInterState.addEventListener('click', () => {
+      taxType = 'inter';
+      updateTaxTypeUI();
+    });
+
+    // Print / Save PDF
+    printBtn.addEventListener('click', () => {
+      window.print();
+    });
+
+    // Reset entire invoice back to sample defaults
+    resetBtn.addEventListener('click', () => {
+      taxType = 'intra';
+      items = getInitialItems();
+      setDefaultBusinessDetails();
+      updateTaxTypeUI();
+      renderItems();
+      showToast('Invoice reset to sample defaults.');
+    });
+
+    // --- 6. Initialize App on Load ---
+    window.addEventListener('DOMContentLoaded', () => {
+      setDefaultBusinessDetails();
+      updateTaxTypeUI();
+      renderItems();
+    });
+  </script>
+</body>
+</html>
